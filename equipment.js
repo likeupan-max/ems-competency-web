@@ -23,9 +23,9 @@
   function addDays(iso,days){const d=new Date(`${iso}T12:00:00Z`);d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)}
   function addMonths(iso,months){const [y,m,d]=iso.split('-').map(Number);const start=new Date(Date.UTC(y,m-1+months,1));const end=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();start.setUTCDate(Math.min(d,end));return start.toISOString().slice(0,10)}
   function localOpen(date,shift){const n=bangkokParts();const now=n.date+'T'+n.time;let begin='',end='';
-    if(shift==='night'){begin=addDays(date,-1)+'T23:45';end=date+'T08:00';}
-    if(shift==='morning'){begin=date+'T07:45';end=date+'T16:00';}
-    if(shift==='evening'){begin=date+'T15:45';end=addDays(date,1)+'T00:00';}
+    if(shift==='night'){begin=addDays(date,-1)+'T23:30';end=date+'T08:00';}
+    if(shift==='morning'){begin=date+'T07:30';end=date+'T16:00';}
+    if(shift==='evening'){begin=date+'T15:30';end=addDays(date,1)+'T00:00';}
     return now>=begin&&now<end;
   }
   function timeThai(value){if(!value)return '—';return new Date(value).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});}
@@ -80,9 +80,9 @@
       await reloadTemplates();
       $e('eqDashDate').value=bkkDate();$e('eqDashDate').max=addDays(bkkDate(),1);$e('eqDashDate').min=addMonths(bkkDate(),-6);
       const n=bangkokParts();let shift='morning',date=n.date;
-      if(n.time>='23:45'){shift='night';date=addDays(n.date,1)}
-      else if(n.time<'08:00'){shift='night'}
-      else if(n.time>='15:45'){shift='evening'}
+      if(n.time>='23:30'){shift='night';date=addDays(n.date,1)}
+      else if(n.time<'07:30'){shift='night'}
+      else if(n.time>='15:30'){shift='evening'}
       $e('eqCheckDate').value=date;$e('eqCheckShift').value=shift;updateAllowedShifts();
       await Promise.all([loadDashboard(),loadChecklist()]);
       setupChannel();
@@ -341,7 +341,7 @@
         const when=c.submitted_at||c.updated_at||c.created_at;
         return `<td><b>${escapeHTML(person)}</b><small>${saved?'บันทึกผล OK แล้ว':'กำลังตรวจ / ยังไม่ครบ'} · ${escapeHTML(timeThai(when))}<br>แก้ไขล่าสุด: ${escapeHTML(c.updated_by_name||c.checked_by_name||'—')} ${escapeHTML(timeThai(c.updated_at))}</small>${c.overall_remark?`<div class="eq-remark">หมายเหตุเวร: ${escapeHTML(c.overall_remark)}</div>`:''}</td>`;
       }).join('')}</tr>`;
-      sections.push(`<section class="card eq-station-section"><div class="top"><h3>${escapeHTML(station.display_name)}</h3><span class="eq-chip eq-neutral">${rows.length} รายการ</span></div><div class="tablewrap eq-table-wrap"><table class="eq-matrix"><thead><tr><th>รายการอุปกรณ์</th><th>ดึก (23:45–08:00)</th><th>เช้า (07:45–16:00)</th><th>บ่าย (15:45–00:00)</th></tr></thead><tbody>${markup||'<tr><td colspan="4">ไม่มีรายการ</td></tr>'}${footer}</tbody></table></div></section>`);
+      sections.push(`<section class="card eq-station-section"><div class="top"><h3>${escapeHTML(station.display_name)}</h3><span class="eq-chip eq-neutral">${rows.length} รายการ</span></div><div class="tablewrap eq-table-wrap"><table class="eq-matrix"><thead><tr><th>รายการอุปกรณ์</th><th>ดึก (23:30–08:00)</th><th>เช้า (07:30–16:00)</th><th>บ่าย (15:30–00:00)</th></tr></thead><tbody>${markup||'<tr><td colspan="4">ไม่มีรายการ</td></tr>'}${footer}</tbody></table></div></section>`);
     }
     $e('eqDashboardBody').innerHTML=sections.join('');
     $e('eqDashTitle').textContent=`ผล OK อุปกรณ์รายวัน • ${readableDate(date)}`;
