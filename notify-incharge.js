@@ -1,4 +1,4 @@
-/* EMS Suandok Notify Incharge — UI v2, same RPCs and database. Load AFTER existing scripts. */
+/* EMS Suandok Notify Incharge — UI v3, group-only LINE delivery. Load AFTER existing scripts. */
 (() => {
   'use strict';
   const ID='emsNotifyIncharge', bucket='ems-incharge-photos';
@@ -8,7 +8,7 @@
   const statuses={new:'เรื่องใหม่',pending:'⏳ ปัญหารอการแก้ไข',resolved:'✅ ปัญหาได้รับการแก้ไขแล้ว',draft:'แบบร่าง'};
   const shifts={morning:'เช้า',evening:'บ่าย',night:'ดึก'};
   const fileTypes={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
-  const deliveryText={queued:'รอส่ง',sending:'กำลังส่ง',accepted:'LINE รับคำขอแล้ว',failed:'ส่งไม่สำเร็จ',skipped:'ข้าม (ไม่ได้เชื่อม/ยกเลิกสิทธิ์/หมดอายุ)'};
+  const deliveryText={queued:'รอส่ง',sending:'กำลังส่ง',accepted:'LINE รับคำขอแล้ว',failed:'ส่งไม่สำเร็จ',skipped:'ข้าม (ไม่ได้เชื่อมกลุ่ม/ยกเลิก/หมดอายุ)'};
   const iso=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).filter(x=>['year','month','day'].includes(x.type)).reduce((a,x)=>(a[x.type]=x.value,a),{});
   const today=()=>{const d=iso();return d.year+'-'+d.month+'-'+d.day;};
   const dateText=s=>s?new Date(s.slice(0,10)+'T12:00:00+07:00').toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium'}):'—';
@@ -22,7 +22,7 @@
   function clearPhotos(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];}
   function clearDetail(){++detailSeq;opened=null;clearPhotos();if(E('icDetail')){E('icDetail').hidden=true;E('icDetail').innerHTML='';}}
   function reset(){++generation;++listSeq;++rosterSeq;uid=null;role={};active=false;loading=false;selected='new';page=0;formDraft=null;clearDetail();
-    if(E(ID)){E('icForm').reset();E('icForm').hidden=true;E('icList').replaceChildren();E('icRoster').replaceChildren();E('icAdmin').hidden=true;E('icLine').hidden=true;E('icLineCode').textContent='';E('icCopy').hidden=true;E('icFileNote').textContent='';E('icSubmit').disabled=false;E('icNew').disabled=false;msg('');}
+    if(E(ID)){E('icForm').reset();E('icForm').hidden=true;E('icList').replaceChildren();E('icRoster').replaceChildren();E('icAdmin').hidden=true;E('icLine').hidden=true;E('icLineCode').textContent='';E('icCopy').hidden=true;E('icPendingBox').hidden=true;E('icPendingName').textContent='';E('icFileNote').textContent='';E('icSubmit').disabled=false;E('icNew').disabled=false;msg('');}
   }
   function mount(){
     if(E(ID))return true;
@@ -137,8 +137,8 @@
         <button type="button" data-ic-status="new">เรื่องใหม่</button><button type="button" data-ic-status="pending">⏳ ปัญหารอการแก้ไข</button><button type="button" data-ic-status="resolved">✅ คลังปัญหา</button><button type="button" data-ic-status="draft">แบบร่างของฉัน</button>
       </div><div id="icList" aria-live="polite"></div><div class="ic-toolbar" id="icPage" hidden><button type="button" id="icPrev">ก่อนหน้า</button><span id="icPageNo"></span><button type="button" id="icNext">ถัดไป</button></div></div>
       <div id="icDetail" class="ic-card" hidden></div>
-      <div id="icLine" class="ic-card" hidden><div class="ic-admin-head"><h3>เชื่อม LINE ของฉัน</h3><p id="icLinkStatus"></p></div><p class="ic-muted">เพิ่มเพื่อน LINE Official Account ของหน่วยงานก่อน แล้วส่งรหัสที่ได้รับในแชตส่วนตัวของบัญชี Official Account ภายใน 10 นาที</p><div class="ic-toolbar"><button type="button" id="icCode">สร้างรหัสเชื่อม LINE</button><button type="button" id="icUnlink">ยกเลิกการเชื่อม</button></div><p class="ic-pre" id="icLineCode"></p><button type="button" id="icCopy" hidden>คัดลอกรหัส</button></div>
-      <div id="icAdmin" class="ic-card" hidden><div class="ic-admin-head"><div class="ic-title"><h3>จัดการ Incharge</h3><span class="ic-tag ic-selected">Admin</span></div><p class="ic-muted">กำหนดผู้รับเรื่องและตรวจสอบสถานะการเชื่อม LINE ของสมาชิก</p></div><label>ค้นหาสมาชิก<input id="icSearch" type="search" placeholder="ชื่อหรือตำแหน่ง"></label><div id="icRoster"></div></div>
+      <div id="icLine" class="ic-card" hidden><div class="ic-admin-head"><div class="ic-title"><h3>เชื่อมกลุ่ม LINE Incharge</h3><span class="ic-tag ic-selected">Admin</span></div><p id="icLinkStatus"></p></div><p class="ic-muted">เชิญ LINE Official Account เข้ากลุ่มเฉพาะ Incharge ก่อน สร้างรหัสแล้วส่งในกลุ่มนั้นภายใน 10 นาที จากนั้นรีเฟรชเว็บไซต์และยืนยันชื่อกลุ่มที่ถูกต้อง</p><div class="ic-toolbar"><button type="button" id="icCode" class="primary">สร้างรหัสเชื่อมกลุ่ม</button><button type="button" id="icGroupRefresh">↻ ตรวจสอบสถานะ</button><button type="button" id="icUnlink" class="ic-danger">ยกเลิกการเชื่อมกลุ่ม</button></div><p class="ic-pre" id="icLineCode"></p><button type="button" id="icCopy" hidden>คัดลอกรหัส</button><div id="icPendingBox" class="ic-history" hidden><strong>กลุ่มที่รอการยืนยัน</strong><p id="icPendingName"></p><button type="button" class="primary" id="icConfirm" hidden>ยืนยันกลุ่มนี้</button><p class="ic-muted">ตรวจสอบให้แน่ใจว่าเป็นกลุ่มเฉพาะ Incharge ของหน่วยงาน</p></div><p class="ic-muted">การเพิ่มหรือลบสมาชิกในกลุ่ม LINE ต้องจัดการใน LINE แยกจากสิทธิ์ Incharge ในเว็บ</p></div>
+      <div id="icAdmin" class="ic-card" hidden><div class="ic-admin-head"><div class="ic-title"><h3>จัดการ Incharge</h3><span class="ic-tag ic-selected">Admin</span></div><p class="ic-muted">กำหนดสมาชิกที่มีสิทธิ์ดูและจัดการเรื่องทั้งหมดในเว็บไซต์</p></div><label>ค้นหาสมาชิก<input id="icSearch" type="search" placeholder="ชื่อหรือตำแหน่ง"></label><div id="icRoster"></div></div>
     `;parent.append(root);
     // Existing init() may already bind navigation. Only call the existing tab if not active.
     button.addEventListener('click',e=>{e.stopImmediatePropagation();if(!root.classList.contains('active'))tab(ID);else if(!active)void activate();});
@@ -149,16 +149,29 @@
     E('icTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ic-status]');if(b){selected=b.dataset.icStatus;page=0;clearDetail();void loadList();}});
     E('icPrev').onclick=()=>{if(page>0){page--;clearDetail();void loadList();}};
     E('icNext').onclick=()=>{page++;clearDetail();void loadList();};
-    E('icCode').onclick=async()=>{const g=generation;try{const code=await rpc('new_line_code');if(!live(g))return;E('icLineCode').textContent='LINK '+code;E('icCopy').hidden=false;}catch(e){if(live(g))error(e);}};
+    E('icCode').onclick=async()=>{const g=generation;try{const code=await rpc('group_new_code');if(!live(g))return;E('icLineCode').textContent='LINKGROUP '+code;E('icCopy').hidden=false;await refreshGroup();}catch(e){if(live(g))error(e);}};
     E('icCopy').onclick=async()=>{try{await navigator.clipboard.writeText(E('icLineCode').textContent);msg('คัดลอกรหัสแล้ว');}catch{msg('กรุณาเลือกรหัสแล้วคัดลอกด้วยตนเอง');}};
-    E('icUnlink').onclick=async()=>{if(!confirm('ยกเลิกการรับ LINE ของบัญชีนี้?'))return;const g=generation;try{await rpc('unlink');if(live(g)){E('icLineCode').textContent='';E('icCopy').hidden=true;await refreshRole();msg('ยกเลิกการเชื่อมแล้ว');}}catch(e){if(live(g))error(e);}};
+    E('icUnlink').onclick=async()=>{if(!confirm('ยกเลิกการแจ้งเตือนเข้ากลุ่ม LINE นี้?'))return;const g=generation;try{await rpc('group_unlink');if(live(g)){E('icLineCode').textContent='';E('icCopy').hidden=true;await refreshGroup();msg('ยกเลิกการเชื่อมกลุ่มแล้ว');}}catch(e){if(live(g))error(e);}};
+    E('icGroupRefresh').onclick=async()=>{try{await refreshGroup();}catch(e){error(e);}};
+    E('icConfirm').onclick=async()=>{if(!confirm('ยืนยันกลุ่ม LINE ที่แสดงเป็นกลุ่ม Incharge ของหน่วยงาน?'))return;const g=generation;try{await rpc('group_confirm');if(live(g)){E('icLineCode').textContent='';E('icCopy').hidden=true;await refreshGroup();msg('เชื่อมกลุ่ม LINE แล้ว');}}catch(e){if(live(g))error(e);}};
     return true;
   }
   async function refreshRole(){
     const g=generation,data=await rpc('me');if(!live(g))return false;role=data||{};
     if(!role.approved)throw Error('บัญชียังไม่ได้รับอนุมัติ');
     E('icRole').textContent=role.manager?'คุณสามารถดูและจัดการเรื่องร้องเรียนทั้งหมดได้':'คุณจะเห็นเฉพาะเรื่องของตนเอง';
-    E('icAdmin').hidden=!role.admin;E('icLine').hidden=!role.incharge;E('icLinkStatus').textContent=role.linked?'✓ เชื่อม LINE แล้ว':'ยังไม่ได้เชื่อม LINE';E('icUnlink').disabled=!role.linked;return true;
+    E('icAdmin').hidden=!role.admin;E('icLine').hidden=!role.admin;
+    if(role.admin){try{await refreshGroup();}catch(e){if(live(g)){E('icLinkStatus').textContent='ไม่สามารถโหลดสถานะกลุ่มได้';E('icCode').disabled=true;E('icUnlink').disabled=true;E('icPendingBox').hidden=true;console.warn('[Notify Incharge] Group status unavailable');}}}
+    return true;
+  }
+  async function refreshGroup(){
+    const g=generation;if(!role.admin)return;
+    const state=await rpc('group_status');if(!live(g)||!role.admin)return;
+    E('icLinkStatus').textContent=state.linked?'✓ เชื่อมกลุ่ม: '+(state.group_name||'LINE group'):'ยังไม่ได้เชื่อมกลุ่ม LINE';
+    E('icCode').disabled=false;E('icUnlink').disabled=!(state.linked||state.pending);
+    E('icPendingBox').hidden=!state.pending;E('icPendingName').textContent=state.pending?(state.pending_name||'LINE group'):'';
+    E('icConfirm').hidden=!state.can_confirm;
+    if(state.pending){E('icLineCode').textContent='';E('icCopy').hidden=true;}
   }
   async function activate(){
     if(!mount()||!mine||mine.approval_status!=='approved')return;
@@ -186,8 +199,8 @@
       const rows=await rpc('roster');if(!live(g)||seq!==rosterSeq||!role.admin)return;
       const draw=()=>{if(!live(g)||seq!==rosterSeq||!role.admin)return;const box=E('icRoster');box.replaceChildren();const q=E('icSearch').value.toLowerCase().trim();
         for(const r of rows.filter(x=>(x.display_name+' '+x.position).toLowerCase().includes(q))){
-          const el=document.createElement('div');el.className='ic-person';const label=document.createElement('div');label.className='ic-person-info';label.innerHTML='<span class="ic-avatar" aria-hidden="true">'+safe((r.display_name||'–').trim().slice(0,1)||'–')+'</span><div><strong>'+safe(r.display_name)+'</strong><div class="ic-person-tags"><span class="ic-tag">'+safe(r.position)+'</span>'+(r.active?'<span class="ic-tag ic-selected">Incharge</span><span class="ic-tag '+(r.linked?'ic-good':'ic-wait')+'">'+(r.linked?'✓ เชื่อม LINE แล้ว':'ยังไม่ได้เชื่อม LINE')+'</span>':'<span class="ic-tag">ไม่ได้เป็น Incharge</span>')+'</div></div>';
-          const b=document.createElement('button');b.type='button';b.textContent=r.active?'ยกเลิก Incharge':'เพิ่ม Incharge';b.className=r.active?'ic-danger':'primary';b.onclick=async()=>{if(r.active&&!confirm('ยกเลิกสิทธิ์ Incharge และการเชื่อม LINE ของสมาชิกนี้?'))return;b.disabled=true;try{await rpc('assign',{p_person:r.person_id,p_active:!r.active});if(live(g)){await refreshRole();await loadRoster();msg('บันทึกสิทธิ์แล้ว');}}catch(e){if(live(g)){error(e);b.disabled=false;}}};el.append(label,b);box.append(el);
+          const el=document.createElement('div');el.className='ic-person';const label=document.createElement('div');label.className='ic-person-info';label.innerHTML='<span class="ic-avatar" aria-hidden="true">'+safe((r.display_name||'–').trim().slice(0,1)||'–')+'</span><div><strong>'+safe(r.display_name)+'</strong><div class="ic-person-tags"><span class="ic-tag">'+safe(r.position)+'</span>'+(r.active?'<span class="ic-tag ic-selected">Incharge</span>':'<span class="ic-tag">ไม่ได้เป็น Incharge</span>')+'</div></div>';
+          const b=document.createElement('button');b.type='button';b.textContent=r.active?'ยกเลิก Incharge':'เพิ่ม Incharge';b.className=r.active?'ic-danger':'primary';b.onclick=async()=>{if(r.active&&!confirm('ยกเลิกสิทธิ์ Incharge ของสมาชิกนี้? (หากต้องการหยุดรับ LINE ให้ลบออกจากกลุ่มด้วย)'))return;b.disabled=true;try{await rpc('assign',{p_person:r.person_id,p_active:!r.active});if(live(g)){await refreshRole();await loadRoster();msg('บันทึกสิทธิ์แล้ว');}}catch(e){if(live(g)){error(e);b.disabled=false;}}};el.append(label,b);box.append(el);
         }if(!box.children.length)box.innerHTML='<div class="ic-empty">ไม่พบสมาชิก</div>';
       };E('icSearch').oninput=draw;draw();
     }catch(e){if(live(g)&&seq===rosterSeq)error(e);}
@@ -233,7 +246,7 @@
         acts.innerHTML='<form id="icResponse"><label>แนวทางการแก้ไข<textarea id="icSolution" required maxlength="8000" rows="4">'+safe(r.solution)+'</textarea></label><label>สถานะ<select id="icResolution" required><option value="pending">⏳ ปัญหารอการแก้ไข</option><option value="resolved">✅ ปัญหาได้รับการแก้ไขแล้ว</option></select></label><button type="submit" class="primary">บันทึกแนวทาง / สถานะ</button></form>';
         E('icResponse').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');if(!E('icSolution').value.trim())return;if(E('icResolution').value==='resolved'&&!confirm('ย้ายเรื่องนี้เข้าคลังปัญหา?'))return;b.disabled=true;const next=E('icResolution').value;try{await rpc('respond',{p_report:id,p_status:next,p_solution:E('icSolution').value});if(still()){selected=next;page=0;msg('บันทึกแนวทางและสถานะแล้ว');await loadList();await openReport(id);}}catch(err){if(still()){error(err);b.disabled=false;}}};
       }
-      if(role.manager&&r.status!=='draft'){const t=document.createElement('p');t.className='ic-muted';acts.append(t);try{const deliveries=await rpc('delivery',{p_report:id});if(still())t.textContent='LINE: '+(deliveries.length?deliveries.map(x=>deliveryText[x.state]+' '+x.total+' คน').join(' · '):'ไม่มีผู้รับที่ตั้งค่าไว้');}catch{if(still())t.textContent='ไม่สามารถอ่านสถานะ LINE ได้';}}
+      if(role.manager&&r.status!=='draft'){const t=document.createElement('p');t.className='ic-muted';acts.append(t);try{const deliveries=await rpc('delivery',{p_report:id});if(still())t.textContent='LINE: '+(deliveries.length?deliveries.map(x=>deliveryText[x.state]+' '+x.total+' รายการ').join(' · '):'ไม่มีผู้รับที่ตั้งค่าไว้');}catch{if(still())t.textContent='ไม่สามารถอ่านสถานะ LINE ได้';}}
       if(!still())return;
       if(!names.length)E('icPhotoList').textContent='ไม่มีรูปแนบ';
       for(const n of names){
@@ -246,7 +259,7 @@
     }catch(e){if(still()){el.textContent='ไม่สามารถเปิดรายละเอียดได้';error(e);}}
   }
   try{
-    const oldTab=tab;tab=function(id){const result=oldTab.apply(this,arguments);if(id===ID){void activate();}else if(active){active=false;++generation;++listSeq;++rosterSeq;loading=false;clearDetail();formDraft=null;E('icForm').reset();setDraftFields(false);E('icForm').hidden=true;E('icLineCode').textContent='';E('icCopy').hidden=true;E('icList').replaceChildren();E('icRoster').replaceChildren();E('icSubmit').disabled=false;E('icNew').disabled=false;}return result;};
+    const oldTab=tab;tab=function(id){const result=oldTab.apply(this,arguments);if(id===ID){void activate();}else if(active){active=false;++generation;++listSeq;++rosterSeq;loading=false;clearDetail();formDraft=null;E('icForm').reset();setDraftFields(false);E('icForm').hidden=true;E('icLineCode').textContent='';E('icCopy').hidden=true;E('icPendingBox').hidden=true;E('icPendingName').textContent='';E('icList').replaceChildren();E('icRoster').replaceChildren();E('icSubmit').disabled=false;E('icNew').disabled=false;}return result;};
     const oldProfile=renderMyProfile;renderMyProfile=function(){const result=oldProfile.apply(this,arguments);if(mount()&&uid!==current?.id){reset();uid=current?.id;}if(E(ID)?.classList.contains('active'))void activate();return result;};
     const oldAuth=showAuthPanel;showAuthPanel=function(){reset();return oldAuth.apply(this,arguments);};
     // Mount after app's DOMContentLoaded listeners bind existing nav buttons.
