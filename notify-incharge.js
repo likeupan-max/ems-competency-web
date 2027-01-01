@@ -1,4 +1,4 @@
-/* EMS Suandok Notify Incharge — additive module. Load AFTER existing scripts. */
+/* EMS Suandok Notify Incharge — UI v2, same RPCs and database. Load AFTER existing scripts. */
 (() => {
   'use strict';
   const ID='emsNotifyIncharge', bucket='ems-incharge-photos';
@@ -28,29 +28,101 @@
     if(E(ID))return true;
     const nav=E('mainNav'),parent=E('myProfile')?.parentElement;if(!nav||!parent)return false;
     const css=document.createElement('style');css.textContent=`
-    #${ID} .ic-card{background:var(--card,#fff);border:1px solid var(--line,#dce3eb);border-radius:14px;padding:16px;margin:12px 0;color:inherit}
-    #${ID} [hidden]{display:none!important} #${ID} .ic-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-    #${ID} .ic-title{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-    #${ID} h2,#${ID} h3{margin:0 0 10px} #${ID} p{margin:7px 0}
-    #${ID} .ic-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-    #${ID} label{display:block;margin:8px 0} #${ID} input:not([type=checkbox]),#${ID} select,#${ID} textarea{width:100%;box-sizing:border-box;margin-top:5px}
-    #${ID} textarea{resize:vertical;min-height:90px} #${ID} .ic-muted{color:#607184;font-size:.9em} #${ID} .ic-error{color:#b42318;font-weight:bold}
-    #${ID} .ic-notice{padding:10px;background:#fff6db;border:1px solid #f0d48b;color:#744d14;border-radius:9px;font-size:.9em}
-    #${ID} .ic-current{background:#254d67!important;color:#fff!important}
-    #${ID} .ic-report{display:block;width:100%;text-align:left;margin:8px 0;padding:12px;border:1px solid #dce3eb;border-radius:10px;white-space:normal;color:inherit;background:transparent}
-    #${ID} .ic-report strong{display:block;overflow-wrap:anywhere;font-size:1.02em}
-    #${ID} .ic-meta{font-size:.88em;display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:7px}
-    #${ID} .ic-pill{border-radius:999px;background:#eef2f7;color:#24394d;padding:4px 8px;font-size:.84em}
-    #${ID} .ic-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:9px}
-    #${ID} .ic-photos img{width:100%;max-height:280px;object-fit:contain;background:#eaeff3;border-radius:8px}
-    #${ID} .ic-person{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #dce3eb;padding:9px 0}
-    #${ID} .ic-pre{white-space:pre-wrap;overflow-wrap:anywhere} #${ID} .ic-history{border-left:2px solid #dce3eb;padding-left:12px;margin:10px 0}
-    #${ID} .ic-message{min-height:22px;margin-top:8px;overflow-wrap:anywhere}
+    #${ID}{--ic-ink:#173c56;--ic-blue:#176c90;--ic-border:#dbe5ee;--ic-soft:#f4f8fb;--ic-muted:#61798c;max-width:1180px;margin:0 auto;min-width:0;color:#26445b}
+    #${ID} *,#${ID} *::before,#${ID} *::after{box-sizing:border-box;min-width:0}
+    #${ID} [hidden]{display:none!important}
+    #${ID} .ic-card{background:#fff;border:1px solid var(--ic-border);border-radius:16px;padding:22px;margin:16px 0;color:inherit;box-shadow:0 4px 16px rgba(16,51,80,.045);overflow-wrap:anywhere}
+    #${ID} .ic-toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+    #${ID} .ic-title{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    #${ID} .ic-heading{display:flex;align-items:center;gap:14px;flex:1}
+    #${ID} .ic-heading-icon{flex:0 0 50px;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;background:#e7f3f8;color:#176c90;font-size:23px}
+    #${ID} .ic-hero{padding:22px 24px;margin:0 0 14px;border:1px solid #d8e7f0;border-left:4px solid #176c90;border-radius:16px;background:linear-gradient(115deg,#ffffff 65%,#eef7fb 100%);box-shadow:0 3px 12px #1238560b}
+    #${ID} h2{font-size:25px;font-weight:750;line-height:1.3;margin:0;color:var(--ic-ink)}
+    #${ID} h3{font-size:18px;font-weight:750;line-height:1.4;margin:0 0 8px;color:var(--ic-ink)}
+    #${ID} p{margin:6px 0;line-height:1.65}
+    #${ID} .ic-muted{color:var(--ic-muted);font-size:13px;font-weight:400}
+    #${ID} .ic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+    #${ID} label{display:block;margin:14px 0 8px;font-size:13px;color:#49667d;font-weight:700}
+    #${ID} input:not([type=checkbox]),#${ID} select,#${ID} textarea{font:inherit;font-size:14px;font-weight:400;display:block;min-width:0;width:100%;max-width:100%;min-height:44px;border:1px solid #cbdce8;border-radius:10px;background:#fff;color:#253d52;padding:11px 13px;margin-top:6px;box-shadow:none}
+    #${ID} textarea{resize:vertical;min-height:110px;line-height:1.65}
+    #${ID} input:focus,#${ID} select:focus,#${ID} textarea:focus{outline:2px solid #78b3cc;outline-offset:1px}
+    #${ID} input:disabled,#${ID} select:disabled,#${ID} textarea:disabled{background:#f2f5f8;color:#667d8e}
+    #${ID} input[type=file]{border:1px dashed #b9cfdf;background:#f8fbfd;padding:12px}
+    #${ID} input[type=file]::file-selector-button{background:#e4eff7;color:#205878;border:0;border-radius:7px;padding:8px 12px;font:inherit;font-weight:650;cursor:pointer;margin-right:12px}
+    #${ID} button{font:inherit;font-size:13px;font-weight:700;line-height:1.45;min-height:40px;padding:10px 15px;border:1px solid #c9dbe8;border-radius:9px;background:#fff;color:#245675;box-shadow:none;cursor:pointer;white-space:normal;transition:background .15s,border-color .15s,box-shadow .15s}
+    #${ID} button:hover:not(:disabled){background:#eff7fc;border-color:#98b9cc}
+    #${ID} button:focus-visible{outline:2px solid #70b6d8;outline-offset:2px}
+    #${ID} button.primary{background:#176c90;border-color:#176c90;color:#fff;box-shadow:0 2px 6px #176c9021}
+    #${ID} button.primary:hover:not(:disabled){background:#115573;border-color:#115573}
+    #${ID} button:disabled{opacity:.5;cursor:not-allowed}
+    #${ID} button.ic-danger{color:#a94348;border-color:#eed3d5;background:#fff}
+    #${ID} button.ic-danger:hover:not(:disabled){background:#fff2f3;border-color:#dcb5b9}
+    #${ID} .ic-notice{display:flex;gap:11px;align-items:flex-start;padding:12px 15px;margin:0;background:#fffbef;border:1px solid #ebdfb8;color:#795c24;border-radius:11px;font-size:12px;line-height:1.7}
+    #${ID} .ic-notice-mark{flex:0 0 19px;width:19px;height:19px;text-align:center;border-radius:50%;font-weight:800;background:#f2e3b6;color:#795c24;line-height:19px}
+    #${ID} .ic-error{color:#a92e3b!important;font-weight:700;background:#fdf1f1!important;border-color:#f0ced2!important}
+    #${ID} .ic-message{padding:10px 13px;border:1px solid #cce4d7;background:#edf8f2;color:#25664c;border-radius:9px;margin:12px 0;overflow-wrap:anywhere;font-size:13px}
+    #${ID} .ic-message:empty{display:none}
+    #${ID} #icTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;background:#f1f5f8;border:1px solid #e2eaf1;padding:5px;border-radius:12px;margin:0 0 18px}
+    #${ID} #icTabs button{min-height:46px;padding:9px 8px;border:1px solid transparent;color:#5a7183;background:transparent;box-shadow:none;font-size:13px}
+    #${ID} #icTabs button:hover:not(:disabled){background:#e4eef5}
+    #${ID} #icTabs .ic-current{background:#fff!important;color:#176c90!important;border-color:#d8e5ef!important;box-shadow:0 2px 6px #12385613;font-weight:800}
+    #${ID} #icList{min-height:96px}
+    #${ID} .ic-empty{display:grid;justify-items:center;text-align:center;padding:28px 12px;color:#7890a1;font-size:13px;gap:10px;border:1px dashed #dce6ed;border-radius:11px;background:#fbfdfe}
+    #${ID} .ic-empty-icon{display:grid;place-items:center;width:42px;height:42px;background:#eaf2f7;border-radius:12px;color:#648aa4;font-size:20px}
+    #${ID} button.ic-report{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;text-align:left;margin:10px 0;padding:16px 40px 16px 16px;border:1px solid #dce6ee;border-left:4px solid #91adbf;border-radius:12px;background:#fff;color:var(--ic-ink)}
+    #${ID} button.ic-report::after{content:'›';position:absolute;right:15px;top:50%;transform:translateY(-50%);font-size:24px;font-weight:400;color:#7692a6}
+    #${ID} button.ic-report[data-urgency="emergency"]{border-left-color:#dc5262}
+    #${ID} button.ic-report[data-urgency="urgent"]{border-left-color:#ed9b55}
+    #${ID} button.ic-report[data-urgency="routine"]{border-left-color:#d7b34d}
+    #${ID} button.ic-report strong{display:block;overflow-wrap:anywhere;font-size:15px;font-weight:750;line-height:1.5}
+    #${ID} .ic-meta{display:flex;gap:7px 12px;flex-wrap:wrap;align-items:center;font-size:12px;font-weight:500;color:#5f788a}
+    #${ID} .ic-pill,#${ID} .ic-tag{display:inline-flex;align-items:center;border-radius:99px;background:#edf3f7;color:#4b667b;padding:4px 9px;font-size:12px;font-weight:700;line-height:1.5}
+    #${ID} .ic-pill[data-status="new"]{background:#e9f4fb;color:#216587}
+    #${ID} .ic-pill[data-status="pending"],#${ID} .ic-tag.ic-wait{background:#fff3db;color:#93631a}
+    #${ID} .ic-pill[data-status="resolved"],#${ID} .ic-tag.ic-good{background:#e5f3e9;color:#277049}
+    #${ID} .ic-tag.ic-selected{background:#e7f1f9;color:#23688c}
+    #${ID} #icPage{justify-content:center;margin-top:18px;color:#607c8f;font-size:13px}
+    #${ID} #icForm>.ic-toolbar{margin-top:20px;padding-top:16px;border-top:1px solid #e5edf3}
+    #${ID} #icNew{font-size:14px;min-height:44px;padding:11px 20px}
+    #${ID} #icAdmin .ic-admin-head,#${ID} #icLine .ic-admin-head{padding-bottom:15px;border-bottom:1px solid #e5edf3;margin-bottom:13px}
+    #${ID} #icSearch{max-width:460px}
+    #${ID} #icRoster{margin-top:15px;max-height:440px;overflow:auto;overscroll-behavior:contain;padding-right:2px}
+    #${ID} .ic-person{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 12px;border-bottom:1px solid #e5edf3;background:#fff}
+    #${ID} .ic-person:first-child{border-top:1px solid #e5edf3}
+    #${ID} .ic-person:hover{background:#f9fcfe}
+    #${ID} .ic-person-info{display:flex;align-items:center;gap:11px;flex:1}
+    #${ID} .ic-avatar{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:50%;background:#eaf1f6;color:#557e99;font-size:15px;font-weight:800}
+    #${ID} .ic-person-info strong{font-size:14px;color:#24455d;overflow-wrap:anywhere}
+    #${ID} .ic-person-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;align-items:center}
+    #${ID} .ic-person button{flex-shrink:0}
+    #${ID} .ic-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:18px}
+    #${ID} .ic-photos img{width:100%;max-height:270px;object-fit:contain;background:#f1f5f8;border:1px solid #e0e9f0;border-radius:11px}
+    #${ID} .ic-photos button{margin-top:6px}
+    #${ID} .ic-pre{white-space:pre-wrap;overflow-wrap:anywhere}
+    #${ID} .ic-history{border-left:3px solid #cadae6;padding:10px 14px;margin:12px 0;background:#f6f9fb;border-radius:0 8px 8px 0}
+    #${ID} #icHistory{margin-bottom:18px}
+    #${ID} #icDetailActions{border-top:1px solid #e4edf3;padding-top:15px;display:block}
+    #${ID} #icLineCode:not(:empty){background:#eef6f9;border:1px solid #d5e7ee;border-radius:9px;padding:12px;color:#205b74;font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px;user-select:all}
+    #${ID} #icLinkStatus{display:inline-block!important;border-radius:99px;background:#eef5f9;color:#386981;padding:4px 10px;font-size:12px;font-weight:700}
+    @media(max-width:700px){
+      #${ID} .ic-card{padding:16px;margin:12px 0;border-radius:13px}
+      #${ID} .ic-hero{padding:16px;border-radius:13px}
+      #${ID} .ic-hero .ic-title{gap:14px}
+      #${ID} .ic-hero .ic-toolbar{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto}
+      #${ID} .ic-heading-icon{height:42px;width:42px;flex-basis:42px;font-size:20px}
+      #${ID} h2{font-size:21px}
+      #${ID} #icTabs{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px}
+      #${ID} .ic-grid{grid-template-columns:1fr;gap:0}
+      #${ID} .ic-person{gap:9px;padding:12px 0;align-items:flex-start}
+      #${ID} .ic-person button{font-size:12px;padding:8px 10px;min-height:38px;max-width:44%}
+      #${ID} .ic-avatar{display:none}
+      #${ID} input:not([type=checkbox]),#${ID} select,#${ID} textarea{font-size:16px}
+    }
     `;document.head.append(css);
     const button=document.createElement('button');button.type='button';button.dataset.tab=ID;button.textContent='🔔 Notify Incharge';nav.append(button);
     const root=document.createElement('section');root.id=ID;root.className='tab';root.innerHTML=`
-      <div class="ic-title"><h2>🔔 Notify Incharge</h2><div class="ic-toolbar"><button type="button" class="primary" id="icNew">＋ แจ้งปัญหา</button><button type="button" id="icRefresh">รีเฟรช</button></div></div>
-      <p id="icRole" class="ic-muted"></p><p class="ic-notice">กรณีฉุกเฉินที่ต้องแก้ไขทันที ให้ติดต่อ Incharge โดยตรงด้วย ไม่ควรรอการแจ้งเตือน LINE • หลีกเลี่ยงชื่อ HN ภาพใบหน้า หรือข้อมูลระบุตัวผู้ป่วย</p>
+      <div class="ic-hero"><div class="ic-title"><div class="ic-heading"><span class="ic-heading-icon" aria-hidden="true">🔔</span><div><h2>Notify Incharge</h2><p id="icRole" class="ic-muted"></p></div></div><div class="ic-toolbar"><button type="button" class="primary" id="icNew">＋ แจ้งปัญหา</button><button type="button" id="icRefresh">↻ รีเฟรช</button></div></div></div>
+      <p class="ic-notice"><span class="ic-notice-mark" aria-hidden="true">!</span><span><strong>กรณีฉุกเฉิน:</strong> ติดต่อ Incharge โดยตรง ไม่ควรรอ LINE และหลีกเลี่ยงข้อมูลระบุตัวผู้ป่วย (ชื่อ HN หรือภาพใบหน้า)</span></p>
       <div id="icMessage" class="ic-message" role="status" aria-live="polite"></div>
       <form id="icForm" class="ic-card" hidden>
         <h3>แจ้งปัญหาใหม่</h3>
@@ -61,12 +133,12 @@
         <label>แนบรูปภาพ (ไม่บังคับ)<input id="icFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="ic-muted" id="icFileNote">สูงสุด 10 รูป รูปละไม่เกิน 5 MB (JPG, PNG, WebP)</p>
         <div class="ic-toolbar"><button type="submit" class="primary" id="icSubmit">ส่งเรื่อง</button><button type="button" id="icCancel">ยกเลิก/พักแบบร่าง</button></div>
       </form>
-      <div class="ic-card"><div id="icTabs" class="ic-toolbar">
+      <div class="ic-card"><h3>รายการแจ้งปัญหา</h3><div id="icTabs" class="ic-toolbar" role="group" aria-label="สถานะปัญหา">
         <button type="button" data-ic-status="new">เรื่องใหม่</button><button type="button" data-ic-status="pending">⏳ ปัญหารอการแก้ไข</button><button type="button" data-ic-status="resolved">✅ คลังปัญหา</button><button type="button" data-ic-status="draft">แบบร่างของฉัน</button>
       </div><div id="icList" aria-live="polite"></div><div class="ic-toolbar" id="icPage" hidden><button type="button" id="icPrev">ก่อนหน้า</button><span id="icPageNo"></span><button type="button" id="icNext">ถัดไป</button></div></div>
       <div id="icDetail" class="ic-card" hidden></div>
-      <div id="icLine" class="ic-card" hidden><h3>เชื่อม LINE ของฉัน</h3><p id="icLinkStatus"></p><p class="ic-muted">เพิ่มเพื่อน LINE Official Account ของหน่วยงานก่อน แล้วส่งรหัสที่ได้รับในแชตส่วนตัวของบัญชี Official Account ภายใน 10 นาที</p><div class="ic-toolbar"><button type="button" id="icCode">สร้างรหัสเชื่อม LINE</button><button type="button" id="icUnlink">ยกเลิกการเชื่อม</button></div><p class="ic-pre" id="icLineCode"></p><button type="button" id="icCopy" hidden>คัดลอกรหัส</button></div>
-      <div id="icAdmin" class="ic-card" hidden><h3>ตั้งค่า Incharge (Admin)</h3><p class="ic-muted">เลือกสมาชิกที่อนุมัติแล้ว เพื่อให้เห็นและจัดการเรื่องทั้งหมด พร้อมสถานะการเชื่อม LINE • เปลี่ยนสิทธิ์ทันทีเมื่อบันทึกแต่ละคน</p><label>ค้นหาสมาชิก<input id="icSearch" type="search" placeholder="ชื่อหรือตำแหน่ง"></label><div id="icRoster"></div></div>
+      <div id="icLine" class="ic-card" hidden><div class="ic-admin-head"><h3>เชื่อม LINE ของฉัน</h3><p id="icLinkStatus"></p></div><p class="ic-muted">เพิ่มเพื่อน LINE Official Account ของหน่วยงานก่อน แล้วส่งรหัสที่ได้รับในแชตส่วนตัวของบัญชี Official Account ภายใน 10 นาที</p><div class="ic-toolbar"><button type="button" id="icCode">สร้างรหัสเชื่อม LINE</button><button type="button" id="icUnlink">ยกเลิกการเชื่อม</button></div><p class="ic-pre" id="icLineCode"></p><button type="button" id="icCopy" hidden>คัดลอกรหัส</button></div>
+      <div id="icAdmin" class="ic-card" hidden><div class="ic-admin-head"><div class="ic-title"><h3>จัดการ Incharge</h3><span class="ic-tag ic-selected">Admin</span></div><p class="ic-muted">กำหนดผู้รับเรื่องและตรวจสอบสถานะการเชื่อม LINE ของสมาชิก</p></div><label>ค้นหาสมาชิก<input id="icSearch" type="search" placeholder="ชื่อหรือตำแหน่ง"></label><div id="icRoster"></div></div>
     `;parent.append(root);
     // Existing init() may already bind navigation. Only call the existing tab if not active.
     button.addEventListener('click',e=>{e.stopImmediatePropagation();if(!root.classList.contains('active'))tab(ID);else if(!active)void activate();});
@@ -103,8 +175,8 @@
       const rows=await api(sb.from('ems_ic_reports').select('id,title,incident_date,shift,urgency,status,created_at').eq('status',view).order('created_at',{ascending:false}).order('id',{ascending:false}).range(p*30,p*30+30));
       if(!live(g)||seq!==listSeq)return;
       E('icList').replaceChildren();
-      if(!rows.length)E('icList').textContent='ยังไม่มีรายการ';
-      for(const r of rows.slice(0,30)){const b=document.createElement('button');b.type='button';b.className='ic-report';b.innerHTML='<strong>'+safe(r.title)+'</strong><span class="ic-meta"><span>'+safe(urgency[r.urgency])+'</span><span>'+safe(dateText(r.incident_date))+' · เวร'+safe(shifts[r.shift])+'</span><span class="ic-pill">'+safe(statuses[r.status])+'</span></span>';b.onclick=()=>void openReport(r.id);E('icList').append(b);}
+      if(!rows.length)E('icList').innerHTML='<div class="ic-empty"><span class="ic-empty-icon" aria-hidden="true">☷</span><span>ยังไม่มีรายการในสถานะนี้</span></div>';
+      for(const r of rows.slice(0,30)){const b=document.createElement('button');b.type='button';b.className='ic-report';b.dataset.urgency=r.urgency;b.innerHTML='<strong>'+safe(r.title)+'</strong><span class="ic-meta"><span>'+safe(urgency[r.urgency])+'</span><span>'+safe(dateText(r.incident_date))+' · เวร'+safe(shifts[r.shift])+'</span><span class="ic-pill" data-status="'+safe(r.status)+'">'+safe(statuses[r.status])+'</span></span>';b.onclick=()=>void openReport(r.id);E('icList').append(b);}
       E('icPage').hidden=p===0&&rows.length<=30;E('icPrev').disabled=p===0;E('icNext').disabled=rows.length<=30;E('icPageNo').textContent='หน้า '+(p+1);
     }catch(e){if(live(g)&&seq===listSeq){E('icList').replaceChildren();error(e);}}
   }
@@ -114,9 +186,9 @@
       const rows=await rpc('roster');if(!live(g)||seq!==rosterSeq||!role.admin)return;
       const draw=()=>{if(!live(g)||seq!==rosterSeq||!role.admin)return;const box=E('icRoster');box.replaceChildren();const q=E('icSearch').value.toLowerCase().trim();
         for(const r of rows.filter(x=>(x.display_name+' '+x.position).toLowerCase().includes(q))){
-          const el=document.createElement('div');el.className='ic-person';const label=document.createElement('div');label.innerHTML='<strong>'+safe(r.display_name)+'</strong><p class="ic-muted">'+safe(r.position)+' · '+(r.active?(r.linked?'✓ เชื่อม LINE แล้ว':'ยังไม่ได้เชื่อม LINE'):'ไม่ได้เป็น Incharge')+'</p>';
-          const b=document.createElement('button');b.type='button';b.textContent=r.active?'ยกเลิก Incharge':'เพิ่ม Incharge';b.className=r.active?'':'primary';b.onclick=async()=>{if(r.active&&!confirm('ยกเลิกสิทธิ์ Incharge และการเชื่อม LINE ของสมาชิกนี้?'))return;b.disabled=true;try{await rpc('assign',{p_person:r.person_id,p_active:!r.active});if(live(g)){await refreshRole();await loadRoster();msg('บันทึกสิทธิ์แล้ว');}}catch(e){if(live(g)){error(e);b.disabled=false;}}};el.append(label,b);box.append(el);
-        }if(!box.children.length)box.textContent='ไม่พบสมาชิก';
+          const el=document.createElement('div');el.className='ic-person';const label=document.createElement('div');label.className='ic-person-info';label.innerHTML='<span class="ic-avatar" aria-hidden="true">'+safe((r.display_name||'–').trim().slice(0,1)||'–')+'</span><div><strong>'+safe(r.display_name)+'</strong><div class="ic-person-tags"><span class="ic-tag">'+safe(r.position)+'</span>'+(r.active?'<span class="ic-tag ic-selected">Incharge</span><span class="ic-tag '+(r.linked?'ic-good':'ic-wait')+'">'+(r.linked?'✓ เชื่อม LINE แล้ว':'ยังไม่ได้เชื่อม LINE')+'</span>':'<span class="ic-tag">ไม่ได้เป็น Incharge</span>')+'</div></div>';
+          const b=document.createElement('button');b.type='button';b.textContent=r.active?'ยกเลิก Incharge':'เพิ่ม Incharge';b.className=r.active?'ic-danger':'primary';b.onclick=async()=>{if(r.active&&!confirm('ยกเลิกสิทธิ์ Incharge และการเชื่อม LINE ของสมาชิกนี้?'))return;b.disabled=true;try{await rpc('assign',{p_person:r.person_id,p_active:!r.active});if(live(g)){await refreshRole();await loadRoster();msg('บันทึกสิทธิ์แล้ว');}}catch(e){if(live(g)){error(e);b.disabled=false;}}};el.append(label,b);box.append(el);
+        }if(!box.children.length)box.innerHTML='<div class="ic-empty">ไม่พบสมาชิก</div>';
       };E('icSearch').oninput=draw;draw();
     }catch(e){if(live(g)&&seq===rosterSeq)error(e);}
   }
@@ -150,7 +222,7 @@
     try{
       const [r,h,people,names]=await Promise.all([api(sb.from('ems_ic_reports').select('*').eq('id',id).single()),api(sb.from('ems_ic_history').select('*').eq('report_id',id).order('created_at',{ascending:true}).order('id',{ascending:true})),rpc('people',{p_report:id}),photoNames(id)]);
       if(!still())return;const name=x=>people.find(p=>p.person_id===x)?.display_name||'ไม่พบข้อมูล';
-      el.innerHTML='<div class="ic-title"><h3>'+safe(r.title)+'</h3><button type="button" id="icCloseDetail">ปิด</button></div><div class="ic-meta"><span>'+safe(urgency[r.urgency])+'</span><span class="ic-pill">'+safe(statuses[r.status])+'</span></div><p>วันที่ '+safe(dateText(r.incident_date))+' · เวร'+safe(shifts[r.shift])+'</p><p>ผู้แจ้ง: '+safe(name(r.reporter_id))+'</p><p class="ic-muted">ส่งเรื่อง: '+safe(timeText(r.submitted_at))+'</p><h3>รายละเอียดเหตุการณ์</h3><p class="ic-pre">'+safe(r.details)+'</p><h3>รูปภาพแนบ ('+names.length+')</h3><div id="icPhotoList" class="ic-photos"></div><h3 style="margin-top:16px">ประวัติการแก้ไข</h3><div id="icHistory"></div><div id="icDetailActions"></div>';
+      el.innerHTML='<div class="ic-title"><h3>'+safe(r.title)+'</h3><button type="button" id="icCloseDetail">ปิด</button></div><div class="ic-meta"><span>'+safe(urgency[r.urgency])+'</span><span class="ic-pill" data-status="'+safe(r.status)+'">'+safe(statuses[r.status])+'</span></div><p>วันที่ '+safe(dateText(r.incident_date))+' · เวร'+safe(shifts[r.shift])+'</p><p>ผู้แจ้ง: '+safe(name(r.reporter_id))+'</p><p class="ic-muted">ส่งเรื่อง: '+safe(timeText(r.submitted_at))+'</p><h3>รายละเอียดเหตุการณ์</h3><p class="ic-pre">'+safe(r.details)+'</p><h3>รูปภาพแนบ ('+names.length+')</h3><div id="icPhotoList" class="ic-photos"></div><h3 style="margin-top:16px">ประวัติการแก้ไข</h3><div id="icHistory"></div><div id="icDetailActions"></div>';
       E('icCloseDetail').onclick=clearDetail;
       for(const row of h){const div=document.createElement('div');div.className='ic-history';div.innerHTML='<strong>'+safe(statuses[row.status])+'</strong><p class="ic-muted">'+safe(name(row.actor_id))+' · '+safe(timeText(row.created_at))+'</p>'+(row.solution?'<p class="ic-pre">'+safe(row.solution)+'</p>':'');E('icHistory').append(div);}
       if(!h.length)E('icHistory').textContent='ยังไม่มีประวัติ';
