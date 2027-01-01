@@ -1,4 +1,4 @@
-/* EMS Suandok Notify Incharge — UI v3, group-only LINE delivery. Load AFTER existing scripts. */
+/* EMS Suandok Notify Incharge — UI v4, owner edit and archive date filter; group-only LINE delivery. Load AFTER existing scripts. */
 (() => {
   'use strict';
   const ID='emsNotifyIncharge', bucket='ems-incharge-photos';
@@ -22,7 +22,7 @@
   function clearPhotos(){urls.forEach(u=>URL.revokeObjectURL(u));urls=[];}
   function clearDetail(){++detailSeq;opened=null;clearPhotos();if(E('icDetail')){E('icDetail').hidden=true;E('icDetail').innerHTML='';}}
   function reset(){++generation;++listSeq;++rosterSeq;uid=null;role={};active=false;loading=false;selected='new';page=0;formDraft=null;clearDetail();
-    if(E(ID)){E('icForm').reset();E('icForm').hidden=true;E('icList').replaceChildren();E('icRoster').replaceChildren();E('icAdmin').hidden=true;E('icLine').hidden=true;E('icLineCode').textContent='';E('icCopy').hidden=true;E('icPendingBox').hidden=true;E('icPendingName').textContent='';E('icFileNote').textContent='';E('icSubmit').disabled=false;E('icNew').disabled=false;msg('');}
+    if(E(ID)){E('icForm').reset();E('icForm').hidden=true;E('icArchiveDate').value='';E('icArchiveFilter').hidden=true;E('icList').replaceChildren();E('icRoster').replaceChildren();E('icAdmin').hidden=true;E('icLine').hidden=true;E('icLineCode').textContent='';E('icCopy').hidden=true;E('icPendingBox').hidden=true;E('icPendingName').textContent='';E('icFileNote').textContent='';E('icSubmit').disabled=false;E('icNew').disabled=false;msg('');}
   }
   function mount(){
     if(E(ID))return true;
@@ -104,6 +104,15 @@
     #${ID} #icDetailActions{border-top:1px solid #e4edf3;padding-top:15px;display:block}
     #${ID} #icLineCode:not(:empty){background:#eef6f9;border:1px solid #d5e7ee;border-radius:9px;padding:12px;color:#205b74;font-family:ui-monospace,SFMono-Regular,monospace;font-size:13px;user-select:all}
     #${ID} #icLinkStatus{display:inline-block!important;border-radius:99px;background:#eef5f9;color:#386981;padding:4px 10px;font-size:12px;font-weight:700}
+    #${ID} #icArchiveFilter{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:12px 15px;border-radius:11px;background:#f1f7fb;border:1px solid #dce8f0}
+    #${ID} #icArchiveFilter label{margin:0;flex:1;max-width:320px}
+    #${ID} .ic-edit-form{margin:14px 0;padding:16px;border:1px solid #d5e5ef;border-radius:12px;background:#f7fbfd}
+    #${ID} .ic-edit-form .ic-remove-row{display:flex;align-items:center;gap:10px;padding:8px 11px;background:#fff;border:1px solid #e0eaf1;border-radius:8px;margin:6px 0;color:#385a70;cursor:pointer}
+    #${ID} .ic-edit-form input[type=checkbox]{width:18px;height:18px;accent-color:#176c90;flex-shrink:0}
+    #${ID} .ic-edit-history{border-left:3px solid #56a2bd;padding:11px 14px;margin:10px 0;background:#f4f9fc;border-radius:0 8px 8px 0}
+    #${ID} .ic-edit-history summary{cursor:pointer;font-weight:700;color:#245675}
+    #${ID} .ic-change-row{padding-top:9px;margin-top:9px;border-top:1px solid #dce6ee;font-size:13px}
+    #${ID} .ic-before{color:#687d8d} #${ID} .ic-after{color:#206a4d}
     @media(max-width:700px){
       #${ID} .ic-card{padding:16px;margin:12px 0;border-radius:13px}
       #${ID} .ic-hero{padding:16px;border-radius:13px}
@@ -135,7 +144,7 @@
       </form>
       <div class="ic-card"><h3>รายการแจ้งปัญหา</h3><div id="icTabs" class="ic-toolbar" role="group" aria-label="สถานะปัญหา">
         <button type="button" data-ic-status="new">เรื่องใหม่</button><button type="button" data-ic-status="pending">⏳ ปัญหารอการแก้ไข</button><button type="button" data-ic-status="resolved">✅ คลังปัญหา</button><button type="button" data-ic-status="draft">แบบร่างของฉัน</button>
-      </div><div id="icList" aria-live="polite"></div><div class="ic-toolbar" id="icPage" hidden><button type="button" id="icPrev">ก่อนหน้า</button><span id="icPageNo"></span><button type="button" id="icNext">ถัดไป</button></div></div>
+      </div><div id="icArchiveFilter" hidden><label>ค้นหาคลังตามวันที่เกิดเหตุ<input type="date" id="icArchiveDate"></label><button type="button" id="icArchiveClear">ล้างวันที่ / ดูทั้งหมด</button></div><div id="icList" aria-live="polite"></div><div class="ic-toolbar" id="icPage" hidden><button type="button" id="icPrev">ก่อนหน้า</button><span id="icPageNo"></span><button type="button" id="icNext">ถัดไป</button></div></div>
       <div id="icDetail" class="ic-card" hidden></div>
       <div id="icLine" class="ic-card" hidden><div class="ic-admin-head"><div class="ic-title"><h3>เชื่อมกลุ่ม LINE Incharge</h3><span class="ic-tag ic-selected">Admin</span></div><p id="icLinkStatus"></p></div><p class="ic-muted">เชิญ LINE Official Account เข้ากลุ่มเฉพาะ Incharge ก่อน สร้างรหัสแล้วส่งในกลุ่มนั้นภายใน 10 นาที จากนั้นรีเฟรชเว็บไซต์และยืนยันชื่อกลุ่มที่ถูกต้อง</p><div class="ic-toolbar"><button type="button" id="icCode" class="primary">สร้างรหัสเชื่อมกลุ่ม</button><button type="button" id="icGroupRefresh">↻ ตรวจสอบสถานะ</button><button type="button" id="icUnlink" class="ic-danger">ยกเลิกการเชื่อมกลุ่ม</button></div><p class="ic-pre" id="icLineCode"></p><button type="button" id="icCopy" hidden>คัดลอกรหัส</button><div id="icPendingBox" class="ic-history" hidden><strong>กลุ่มที่รอการยืนยัน</strong><p id="icPendingName"></p><button type="button" class="primary" id="icConfirm" hidden>ยืนยันกลุ่มนี้</button><p class="ic-muted">ตรวจสอบให้แน่ใจว่าเป็นกลุ่มเฉพาะ Incharge ของหน่วยงาน</p></div><p class="ic-muted">การเพิ่มหรือลบสมาชิกในกลุ่ม LINE ต้องจัดการใน LINE แยกจากสิทธิ์ Incharge ในเว็บ</p></div>
       <div id="icAdmin" class="ic-card" hidden><div class="ic-admin-head"><div class="ic-title"><h3>จัดการ Incharge</h3><span class="ic-tag ic-selected">Admin</span></div><p class="ic-muted">กำหนดสมาชิกที่มีสิทธิ์ดูและจัดการเรื่องทั้งหมดในเว็บไซต์</p></div><label>ค้นหาสมาชิก<input id="icSearch" type="search" placeholder="ชื่อหรือตำแหน่ง"></label><div id="icRoster"></div></div>
@@ -147,6 +156,9 @@
     E('icForm').onsubmit=e=>{e.preventDefault();void submit();};
     E('icRefresh').onclick=()=>void activate();
     E('icTabs').addEventListener('click',e=>{const b=e.target.closest('[data-ic-status]');if(b){selected=b.dataset.icStatus;page=0;clearDetail();void loadList();}});
+    E('icArchiveDate').max=today();
+    E('icArchiveDate').onchange=()=>{page=0;clearDetail();void loadList();};
+    E('icArchiveClear').onclick=()=>{E('icArchiveDate').value='';page=0;clearDetail();void loadList();};
     E('icPrev').onclick=()=>{if(page>0){page--;clearDetail();void loadList();}};
     E('icNext').onclick=()=>{page++;clearDetail();void loadList();};
     E('icCode').onclick=async()=>{const g=generation;try{const code=await rpc('group_new_code');if(!live(g))return;E('icLineCode').textContent='LINKGROUP '+code;E('icCopy').hidden=false;await refreshGroup();}catch(e){if(live(g))error(e);}};
@@ -185,7 +197,10 @@
     for(const b of E('icTabs').querySelectorAll('button')){b.classList.toggle('ic-current',b.dataset.icStatus===view);b.setAttribute('aria-pressed',String(b.dataset.icStatus===view));}
     E('icList').textContent='กำลังโหลด…';E('icPage').hidden=true;
     try{
-      const rows=await api(sb.from('ems_ic_reports').select('id,title,incident_date,shift,urgency,status,created_at').eq('status',view).order('created_at',{ascending:false}).order('id',{ascending:false}).range(p*30,p*30+30));
+      E('icArchiveFilter').hidden=view!=='resolved';E('icArchiveDate').max=today();
+      let query=sb.from('ems_ic_reports').select('id,title,incident_date,shift,urgency,status,created_at').eq('status',view);
+      if(view==='resolved'&&E('icArchiveDate').value)query=query.eq('incident_date',E('icArchiveDate').value);
+      const rows=await api(query.order('created_at',{ascending:false}).order('id',{ascending:false}).range(p*30,p*30+30));
       if(!live(g)||seq!==listSeq)return;
       E('icList').replaceChildren();
       if(!rows.length)E('icList').innerHTML='<div class="ic-empty"><span class="ic-empty-icon" aria-hidden="true">☷</span><span>ยังไม่มีรายการในสถานะนี้</span></div>';
@@ -205,7 +220,7 @@
       };E('icSearch').oninput=draw;draw();
     }catch(e){if(live(g)&&seq===rosterSeq)error(e);}
   }
-  async function photoNames(id){const rows=await api(sb.storage.from(bucket).list(id,{limit:100}));return rows.filter(r=>r.name&&r.id&&/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(r.name));}
+  async function photoNames(id){return await rpc('edit_photos',{p_report:id})||[];}
   function setDraftFields(lock){for(const k of ['icDate','icShift','icTitle','icDetails','icUrgency'])E(k).disabled=lock;}
   async function submit(){
     if(loading||!role.approved)return;const g=generation;
@@ -229,14 +244,80 @@
       formDraft=null;setDraftFields(false);E('icForm').reset();E('icForm').hidden=true;selected='new';page=0;msg('ส่งเรื่องแล้ว');await loadList();
     }catch(e){if(live(g)){error(e);if(formDraft){E('icFiles').value='';E('icFileNote').textContent='บันทึกเป็นแบบร่างแล้ว รูปที่อัปโหลดสำเร็จยังอยู่ ตรวจสอบได้ในแท็บแบบร่าง แล้วเลือกเฉพาะรูปที่ยังไม่สำเร็จก่อนส่งใหม่';}}}finally{if(live(g)){loading=false;E('icSubmit').disabled=E('icNew').disabled=false;}}
   }
+  function renderEditHistory(edits,name,still){
+    const box=E('icEditHistory');if(!box)return;
+    if(!edits.length){box.textContent='ยังไม่มีประวัติการแก้ไขเนื้อหา';return;}
+    const labels={incident_date:'วันที่เกิดเหตุ',shift:'เวร',title:'หัวข้อ',details:'รายละเอียด',urgency:'ความเร่งด่วน'};
+    const pretty=(k,v)=>k==='incident_date'?dateText(v):k==='shift'?(shifts[v]||v):k==='urgency'?(urgency[v]||v):v;
+    for(const edit of edits){
+      const before=edit.before_data||{},after=edit.after_data||{};
+      const d=document.createElement('details');d.className='ic-edit-history';
+      const summary=document.createElement('summary');summary.textContent='แก้ไขโดย '+name(edit.actor_id)+' · '+timeText(edit.created_at);d.append(summary);
+      for(const k of Object.keys(labels))if(before[k]!==after[k]){
+        const row=document.createElement('div');row.className='ic-change-row';
+        row.innerHTML='<strong>'+safe(labels[k])+'</strong><p class="ic-pre ic-before">เดิม: '+safe(pretty(k,before[k]))+'</p><p class="ic-pre ic-after">ใหม่: '+safe(pretty(k,after[k]))+'</p>';d.append(row);
+      }
+      const old=Array.isArray(before.photos)?before.photos:[],now=Array.isArray(after.photos)?after.photos:[];
+      const removed=old.filter(p=>!now.includes(p)),added=now.filter(p=>!old.includes(p));
+      if(removed.length||added.length){
+        const row=document.createElement('div');row.className='ic-change-row';row.textContent='รูปภาพ: เพิ่ม '+added.length+' รูป · นำออก '+removed.length+' รูป';d.append(row);
+        const b=document.createElement('button');b.type='button';b.textContent='ดูรูปภาพที่เปลี่ยน';d.append(b);
+        const preview=document.createElement('div');preview.className='ic-photos';d.append(preview);
+        b.onclick=async()=>{b.disabled=true;for(const [kind,paths] of [['นำออก',removed],['เพิ่ม',added]])for(const path of paths){if(!still())return;const cell=document.createElement('div');const cap=document.createElement('p');cap.className='ic-muted';cap.textContent=kind;cell.append(cap);preview.append(cell);try{const blob=await api(sb.storage.from(bucket).download(path));if(!still())return;const url=URL.createObjectURL(blob);urls.push(url);const img=document.createElement('img');img.src=url;img.alt='รูปภาพในประวัติการแก้ไข';cell.append(img);}catch{if(still())cell.append(document.createTextNode('โหลดรูปไม่สำเร็จ'));}}};
+      }
+      box.append(d);
+    }
+    if(edits.length===100){const cap=document.createElement('p');cap.className='ic-muted';cap.textContent='แสดงประวัติล่าสุด 100 รายการ';box.append(cap);}
+  }
+  function showOwnerEdit(r,names,still){
+    if(!still())return;
+    const area=E('icEditArea');area.hidden=false;E('icEditOwn').disabled=true;
+    area.innerHTML='<form class="ic-edit-form" id="icOwnerEditForm"><h3>แก้ไขเรื่องของฉัน</h3><div class="ic-grid"><label>วันที่เกิดเหตุ<input id="icEditDate" type="date" required></label><label>เวร<select id="icEditShift" required><option value="morning">เช้า</option><option value="evening">บ่าย</option><option value="night">ดึก</option></select></label></div><label>หัวข้อ<input id="icEditTitle" required maxlength="150"></label><label>รายละเอียดเหตุการณ์<textarea id="icEditDetails" required maxlength="8000" rows="5"></textarea></label><label>ความเร่งด่วน<select id="icEditUrgency" required><option value="emergency">🔴 ปัญหาฉุกเฉิน</option><option value="urgent">🟠 ปัญหาเร่งด่วน</option><option value="routine">🟡 ปัญหาไม่เร่งด่วน</option></select></label><div id="icRemovePhotos"></div><label>เพิ่มรูปภาพ<input id="icEditFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><p class="ic-muted">รวมรูปที่แสดงไม่เกิน 10 รูป รูปเดิมที่นำออกยังเก็บในประวัติ • การแก้ไขไม่ส่ง LINE ซ้ำ หากปัญหาเปลี่ยนเป็นฉุกเฉินโปรดแจ้ง Incharge โดยตรง</p><div class="ic-toolbar"><button id="icEditSave" type="submit" class="primary">บันทึกการแก้ไข</button><button id="icEditCancel" type="button">ยกเลิก</button></div><p id="icEditStatus" class="ic-muted" role="status" aria-live="polite"></p></form>';
+    E('icEditDate').value=r.incident_date;E('icEditDate').max=today();E('icEditShift').value=r.shift;E('icEditTitle').value=r.title;E('icEditDetails').value=r.details;E('icEditUrgency').value=r.urgency;
+    if(names.length){const h=document.createElement('p');h.className='ic-muted';h.textContent='เลือกรูปที่ต้องการนำออก (ตามลำดับรูปด้านบน)';E('icRemovePhotos').append(h);
+      names.forEach((n,i)=>{const label=document.createElement('label');label.className='ic-remove-row';const input=document.createElement('input');input.type='checkbox';input.value=r.id+'/'+n.name;input.className='ic-remove-photo';label.append(input,document.createTextNode('นำรูปที่ '+(i+1)+' ออก'));E('icRemovePhotos').append(label);});}
+    E('icEditCancel').onclick=()=>{area.replaceChildren();area.hidden=true;E('icEditOwn').disabled=false;};
+    E('icOwnerEditForm').onsubmit=async ev=>{
+      ev.preventDefault();const form=ev.target,save=E('icEditSave'),cancel=E('icEditCancel'),status=E('icEditStatus');if(save.disabled)return;
+      const files=[...E('icEditFiles').files],removed=[...form.querySelectorAll('.ic-remove-photo:checked')].map(x=>x.value);
+      const values={p_date:E('icEditDate').value,p_shift:E('icEditShift').value,p_title:E('icEditTitle').value.trim(),p_details:E('icEditDetails').value.trim(),p_urgency:E('icEditUrgency').value,p_remove:removed};
+      if(!values.p_title||!values.p_details){status.textContent='กรุณาระบุหัวข้อและรายละเอียด';return;}
+      if(files.length+names.length-removed.length>10||files.length>10||files.some(f=>!fileTypes[f.type]||!f.size||f.size>5242880)){status.textContent='รวมไม่เกิน 10 รูป ใช้ JPG, PNG, WebP รูปละไม่เกิน 5 MB';return;}
+      if(removed.length&&!confirm('นำรูปที่เลือกออกจากรายการปัจจุบัน? รูปเดิมยังอยู่ในประวัติ'))return;
+      save.disabled=cancel.disabled=true;const uploads=files.map(f=>crypto.randomUUID()+'.'+fileTypes[f.type]);let attempted=[],committed=false;
+      try{
+        status.textContent='กำลังบันทึก…';
+        const session=await rpc('edit_begin',{p_report:r.id,p_expected:r.updated_at,p_upload_names:uploads});
+        for(let i=0;i<files.length;i++){
+          if(!still())throw Error('Edit interrupted');
+          status.textContent='กำลังอัปโหลด '+(i+1)+' / '+files.length;
+          const path=r.id+'/'+session+'/'+uploads[i];attempted.push(path);
+          await api(sb.storage.from(bucket).upload(path,files[i],{contentType:files[i].type,upsert:false}));
+        }
+        if(!still())throw Error('Edit interrupted');
+        await rpc('edit_commit',{p_edit:session,...values});committed=true;
+        if(still()){msg('บันทึกการแก้ไขแล้ว');await loadList();await openReport(r.id);}
+      }catch(e){
+        // Only uncommitted staged files can be deleted; committed originals remain intact.
+        if(!committed&&attempted.length){try{await api(sb.storage.from(bucket).remove(attempted));}catch{/* best effort; staged files remain private */}}
+        if(still()){status.textContent='ไม่สำเร็จ: '+(e?.message||'กรุณาลองใหม่')+' • หากข้อมูลมีการเปลี่ยน ให้เปิดรายการใหม่';save.disabled=cancel.disabled=false;}
+      }
+    };
+    area.scrollIntoView({block:'start',behavior:'smooth'});
+  }
   async function openReport(id){
     const g=generation,seq=++detailSeq;opened=id;clearPhotos();const el=E('icDetail');el.hidden=false;el.textContent='กำลังโหลดรายละเอียด…';
     const still=()=>live(g)&&seq===detailSeq;
     try{
-      const [r,h,people,names]=await Promise.all([api(sb.from('ems_ic_reports').select('*').eq('id',id).single()),api(sb.from('ems_ic_history').select('*').eq('report_id',id).order('created_at',{ascending:true}).order('id',{ascending:true})),rpc('people',{p_report:id}),photoNames(id)]);
+      const [r,h,people,names,edits]=await Promise.all([api(sb.from('ems_ic_reports').select('*').eq('id',id).single()),api(sb.from('ems_ic_history').select('*').eq('report_id',id).order('created_at',{ascending:true}).order('id',{ascending:true})),rpc('people',{p_report:id}),photoNames(id),api(sb.from('ems_ic_edit_history').select('id,actor_id,created_at,before_data,after_data').eq('report_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(100))]);
       if(!still())return;const name=x=>people.find(p=>p.person_id===x)?.display_name||'ไม่พบข้อมูล';
-      el.innerHTML='<div class="ic-title"><h3>'+safe(r.title)+'</h3><button type="button" id="icCloseDetail">ปิด</button></div><div class="ic-meta"><span>'+safe(urgency[r.urgency])+'</span><span class="ic-pill" data-status="'+safe(r.status)+'">'+safe(statuses[r.status])+'</span></div><p>วันที่ '+safe(dateText(r.incident_date))+' · เวร'+safe(shifts[r.shift])+'</p><p>ผู้แจ้ง: '+safe(name(r.reporter_id))+'</p><p class="ic-muted">ส่งเรื่อง: '+safe(timeText(r.submitted_at))+'</p><h3>รายละเอียดเหตุการณ์</h3><p class="ic-pre">'+safe(r.details)+'</p><h3>รูปภาพแนบ ('+names.length+')</h3><div id="icPhotoList" class="ic-photos"></div><h3 style="margin-top:16px">ประวัติการแก้ไข</h3><div id="icHistory"></div><div id="icDetailActions"></div>';
+      el.innerHTML='<div class="ic-title"><h3>'+safe(r.title)+'</h3><div class="ic-toolbar"><button type="button" id="icEditOwn" class="primary" hidden>แก้ไขเรื่องของฉัน</button><button type="button" id="icCloseDetail">ปิด</button></div></div><div class="ic-meta"><span>'+safe(urgency[r.urgency])+'</span><span class="ic-pill" data-status="'+safe(r.status)+'">'+safe(statuses[r.status])+'</span></div><p>วันที่ '+safe(dateText(r.incident_date))+' · เวร'+safe(shifts[r.shift])+'</p><p>ผู้แจ้ง: '+safe(name(r.reporter_id))+'</p><p class="ic-muted">ส่งเรื่อง: '+safe(timeText(r.submitted_at))+'</p><h3>รายละเอียดเหตุการณ์</h3><p class="ic-pre">'+safe(r.details)+'</p><h3>รูปภาพแนบ ('+names.length+')</h3><div id="icPhotoList" class="ic-photos"></div><div id="icEditArea" hidden></div><h3 style="margin-top:16px">ประวัติการแก้ไขเนื้อหา</h3><div id="icEditHistory"></div><h3 style="margin-top:16px">ประวัติการแก้ไขปัญหา</h3><div id="icHistory"></div><div id="icDetailActions"></div>';
       E('icCloseDetail').onclick=clearDetail;
+      const canEdit=r.reporter_id===uid&&['new','pending'].includes(r.status);
+      E('icEditOwn').hidden=!canEdit;
+      if(canEdit)E('icEditOwn').onclick=()=>showOwnerEdit(r,names,still);
+      renderEditHistory(edits||[],name,still);
+
       for(const row of h){const div=document.createElement('div');div.className='ic-history';div.innerHTML='<strong>'+safe(statuses[row.status])+'</strong><p class="ic-muted">'+safe(name(row.actor_id))+' · '+safe(timeText(row.created_at))+'</p>'+(row.solution?'<p class="ic-pre">'+safe(row.solution)+'</p>':'');E('icHistory').append(div);}
       if(!h.length)E('icHistory').textContent='ยังไม่มีประวัติ';
       const acts=E('icDetailActions');
